@@ -169,6 +169,7 @@ test("roll call: every voice gets one tiny message at once; a wrong model name s
   const { brain, sent } = setup([voice("good"), voice("wrong")], { good: [() => reply("OK")], wrong: [() => reply("model not found", 404)] });
   const r = await brain.rollCall();
   assert.deepEqual(r.map((x) => [x.id, x.ok]), [["good", true], ["wrong", false]]);
-  assert.ok(sent.every((s) => s.body.max_tokens === 5));
+  assert.ok(sent.every((s) => s.body.max_tokens === 300)); // room for thinking models to finish before they speak
+  assert.match(r[1]!.note, /^no answer: 404 \(not found/); // says why, in plain words
   assert.equal(brain.status().find((s) => s.id === "wrong")!.up, false); // set aside until it rests
 });

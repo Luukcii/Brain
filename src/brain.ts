@@ -104,7 +104,8 @@ export function restFor(status: number | null, retryAfter: string | null, now: n
     if (Number.isFinite(at)) return clamp(at - now, MINUTE, 360 * MINUTE);
     return 10 * MINUTE;
   }
-  if (status === 401 || status === 402 || status === 403) return 60 * MINUTE; // bad key or no credit: an hour
+  if (status === 402) return 24 * 60 * MINUTE; // wants payment: that won't change by itself, so a day
+  if (status === 401 || status === 403) return 60 * MINUTE; // bad key: an hour
   return 5 * MINUTE; // down, slow, or gave nothing usable
 }
 const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), hi);
@@ -195,7 +196,11 @@ export function createLayeredBrain(voices: Voice[], opts: Options = {}) {
     )[0];
   }
 
+  /** Why each voice last failed, for the roll call. Never the key: only a status code and the provider's short message. */
+  const lastFail = new Map<string, string>();
+
   async function call(v: Voice, messages: Message[], deadline: number, tokens = maxTokens): Promise<string | null> {
+    lastFail.delete(v.id);
     const left = deadline - now();
     if (left <= 0) return null;
     const started = now();
@@ -211,6 +216,7 @@ export function createLayeredBrain(voices: Voice[], opts: Options = {}) {
       });
       reached = true; // it reached the provider, so it counts against the allowance
       if (!res.ok) {
+        lastFail.set(v.id, `${res.status} ${MEANING[res.status] ?? ""} ${await providerSays(res)}`.replace(/\s+/g, " ").trim());
         quotas.spend(v.id, v.quota, sentChars / 4, now());
         restUntil.set(v.id, now() + restFor(res.status, res.headers.get("retry-after"), now()));
         if (res.status !== 429) cards.bad(v.id); // "used up" is an allowance, not a bad answer
@@ -224,9 +230,11 @@ export function createLayeredBrain(voices: Voice[], opts: Options = {}) {
         cards.good(v.id, now() - started);
         return text;
       }
-    } catch {
+    } catch (e) {
+      lastFail.set(v.id, reached ? "reply wasn't usable" : (e as Error)?.name === "TimeoutError" ? "timed out" : "couldn't reach it");
       // Network trouble, a timeout, or a reply that isn't JSON. Dropped on purpose: the error could carry the key.
     }
+    if (!lastFail.has(v.id)) lastFail.set(v.id, "empty reply");
     if (reached) quotas.spend(v.id, v.quota, sentChars / 4, now()); // answered, but with nothing usable
     restUntil.set(v.id, now() + restFor(null, null, now()));
     cards.bad(v.id);
@@ -326,13 +334,13 @@ export function createLayeredBrain(voices: Voice[], opts: Options = {}) {
      * down providers before guests do. Each costs one request of its allowance. Results also update the scorecard.
      */
     async rollCall(): Promise<{ id: string; model: string; ok: boolean; ms: number; note: string }[]> {
-      const deadline = now() + 20_000;
+      const deadline = now() + 40_000; // thinking models (Gemini Flash) need a while even for OK
       return Promise.all(
         voices.map(async (v) => {
           if (!isUp(v)) return { id: v.id, model: v.model, ok: false, ms: 0, note: "resting or used up; skipped" };
           const t = now();
-          const said = await call(v, [{ role: "system", content: "Reply with OK." }, { role: "user", content: "OK?" }], deadline, 5);
-          return { id: v.id, model: v.model, ok: !!said, ms: now() - t, note: said ? "answered" : "no answer (wrong model name, bad key, or down)" };
+          const said = await call(v, [{ role: "system", content: "Reply with OK." }, { role: "user", content: "OK?" }], deadline, 300); // thinking models spend tokens before they speak
+          return { id: v.id, model: v.model, ok: !!said, ms: now() - t, note: said ? "answered" : `no answer: ${lastFail.get(v.id) ?? "unknown"}` };
         }),
       );
     },
@@ -352,3 +360,39 @@ export function createLayeredBrain(voices: Voice[], opts: Options = {}) {
 }
 
 export type LayeredBrain = ReturnType<typeof createLayeredBrain>;
+
+const MEANING: Record<number, string> = {
+  400: "(bad request: often a wrong model name)",
+  401: "(key refused)",
+  403: "(not allowed: key lacks access)",
+  404: "(not found: wrong model name or address)",
+  429: "(used up / too many requests)",
+};
+
+/** The provider's own short error message, with anything shaped like a key blanked out, at most 140 characters. */
+async function providerSays(res: Response): Promise<string> {
+  try {
+    const raw = (await res.text()).slice(0, 4000);
+    let msg = raw;
+    try {
+      const j = JSON.parse(raw) as unknown;
+      const pick = (x: unknown): string | undefined => {
+        if (typeof x === "string") return x;
+        if (Array.isArray(x)) return pick(x[0]);
+        if (x && typeof x === "object") {
+          const o = x as Record<string, unknown>;
+          return pick(o.error) ?? pick(o.message) ?? pick(o.errors) ?? pick(o.detail);
+        }
+        return undefined;
+      };
+      msg = pick(j) ?? "";
+    } catch {}
+    return redactKeys(msg).slice(0, 140);
+  } catch {
+    return "";
+  }
+}
+
+export function redactKeys(s: string): string {
+  return s.replace(/[A-Za-z0-9_\-.]{20,}/g, "[hidden]").replace(/Bearer\s+\S+/gi, "Bearer [hidden]");
+}
