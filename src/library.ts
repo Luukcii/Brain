@@ -44,10 +44,10 @@ const clean = (s: string) => s.replace(/<\s*(\/?)\s*(library|passage|memory|note
 
 export function createLibrary(docs: { source: string; text: string }[] = []) {
   const index = new Index<Passage & { text: string }>();
-  for (const d of docs) for (const p of cut(d.source, d.text)) index.add({ ...p, text: `${p.heading}\n${p.text}` });
+  for (const d of docs) for (const p of cut(d.source, d.text)) index.add({ ...p, text: `${p.heading}\n${p.heading}\n${p.text}` }); // the heading counts twice: it says what the passage is about
   return {
     add(source: string, text: string): void {
-      for (const p of cut(source, text)) index.add({ ...p, text: `${p.heading}\n${p.text}` });
+      for (const p of cut(source, text)) index.add({ ...p, text: `${p.heading}\n${p.heading}\n${p.text}` }); // the heading counts twice: it says what the passage is about
     },
     /** The passages that best match a question (only ones sharing a telling word; `min` raises the bar). */
     lookup(question: string, k = 3, min = 0): Passage[] {
