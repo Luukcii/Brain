@@ -72,4 +72,7 @@ const a = await brain.ask({ system: "You are a helpful knight.", prompt: "Compar
 // { text, model, mode: "hard", used: [...], checked: "passed" }
 ```
 
-`npm test`: 18 tests, no network.
+`brain.rollCall()` sends one tiny message to every voice at once and reports who answered: run it at start to catch
+wrong model names and dead keys before guests do.
+
+`npm test`: 19 tests, no network.

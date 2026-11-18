@@ -164,3 +164,11 @@ test("rests and tidying", () => {
   assert.equal(tidy("<think>hmm</think> Answer."), "Answer.");
   assert.equal(tidy("<think>never closed"), "");
 });
+
+test("roll call: every voice gets one tiny message at once; a wrong model name shows up before guests see it", async () => {
+  const { brain, sent } = setup([voice("good"), voice("wrong")], { good: [() => reply("OK")], wrong: [() => reply("model not found", 404)] });
+  const r = await brain.rollCall();
+  assert.deepEqual(r.map((x) => [x.id, x.ok]), [["good", true], ["wrong", false]]);
+  assert.ok(sent.every((s) => s.body.max_tokens === 5));
+  assert.equal(brain.status().find((s) => s.id === "wrong")!.up, false); // set aside until it rests
+});

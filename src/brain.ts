@@ -321,6 +321,22 @@ export function createLayeredBrain(voices: Voice[], opts: Options = {}) {
       return r;
     },
 
+    /**
+     * Roll call: one tiny message to every voice at once ("Reply with OK."), to find wrong model names, dead keys and
+     * down providers before guests do. Each costs one request of its allowance. Results also update the scorecard.
+     */
+    async rollCall(): Promise<{ id: string; model: string; ok: boolean; ms: number; note: string }[]> {
+      const deadline = now() + 20_000;
+      return Promise.all(
+        voices.map(async (v) => {
+          if (!isUp(v)) return { id: v.id, model: v.model, ok: false, ms: 0, note: "resting or used up; skipped" };
+          const t = now();
+          const said = await call(v, [{ role: "system", content: "Reply with OK." }, { role: "user", content: "OK?" }], deadline, 5);
+          return { id: v.id, model: v.model, ok: !!said, ms: now() - t, note: said ? "answered" : "no answer (wrong model name, bad key, or down)" };
+        }),
+      );
+    },
+
     /** Who's up, who's resting, in today's order for general questions. Keys are never included. */
     status(t: Topic = "general"): Status[] {
       const order = [...voices].sort((a, b) => cost(a) - cost(b) || tier(a) - tier(b));
