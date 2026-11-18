@@ -1,0 +1,15 @@
+{
+  "name": "layered-brain",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Many AI models working as one: lesser models first, harder questions thought through together.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "exports": "./src/index.ts",
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {}
+}
