@@ -1,6 +1,6 @@
 {
   "name": "layered-brain",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "description": "Many AI models working as one: lesser models first, harder questions thought through together.",

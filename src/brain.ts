@@ -18,6 +18,7 @@
 import { judge, topic, type Difficulty, type Topic } from "./difficulty.ts";
 import { asLibrary, type Library } from "./library.ts";
 import { asMemory, type Memory } from "./memory.ts";
+import { asStyle, type StyleBank } from "./style.ts";
 import { createQuotas, type Quota } from "./quota.ts";
 import { createScorecard } from "./scorecard.ts";
 import { words } from "./search.ts";
@@ -72,6 +73,7 @@ export interface Options {
   store?: Store; // keeps the scorecard and allowances between restarts
   memory?: Memory; // recalled into the prompt when Ask.about is given
   library?: Library; // passages looked up for every question
+  style?: StyleBank; // the owner's picked replies, shown as examples of the voice
 }
 
 export interface Status {
@@ -312,6 +314,7 @@ export function createLayeredBrain(voices: Voice[], opts: Options = {}) {
       const extra = [
         opts.memory && a.about ? asMemory(opts.memory.recall(a.about, question), a.aboutName) : "",
         opts.library ? asLibrary(opts.library.lookup(question)) : "",
+        opts.style ? asStyle(opts.style.pick(question)) : "",
       ].filter(Boolean);
       const messages: Message[] = [
         { role: "system", content: a.system },

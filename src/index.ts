@@ -11,6 +11,8 @@ export { createQuotas, allowanceDay } from "./quota.ts";
 export type { Quota, Quotas } from "./quota.ts";
 export { createScorecard } from "./scorecard.ts";
 export type { Scorecard } from "./scorecard.ts";
+export { createStyleBank, asStyle } from "./style.ts";
+export type { StyleBank, Example } from "./style.ts";
 export { memoryStore, fileStore } from "./store.ts";
 export type { Store } from "./store.ts";
 export { Index, words } from "./search.ts";

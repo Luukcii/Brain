@@ -40,6 +40,7 @@ sharing one account. The brain counts what it spends, sets a voice aside when it
 | `memory.ts` | Long-term notes per person or topic, found by the words of a question (retrieval) |
 | `library.ts` | Your own documents cut into passages and looked up (retrieval) |
 | `search.ts` | The small search engine (BM25) memory and library use |
+| `style.ts` | The style bank: the owner's picked replies, shown as examples so every model speaks in one voice |
 | `store.ts` | Keeps memory, scorecard and allowances between restarts (in memory, or a JSON file) |
 
 ## Safety
@@ -75,4 +76,8 @@ const a = await brain.ask({ system: "You are a helpful knight.", prompt: "Compar
 `brain.rollCall()` sends one tiny message to every voice at once and reports who answered: run it at start to catch
 wrong model names and dead keys before guests do.
 
-`npm test`: 19 tests, no network.
+**Learning the voice:** free models can't be retrained, so they learn by example. `createStyleBank(store)` keeps
+replies the owner picked (Gareth: a ⭐ reaction from Maximus); pass it as `style` and the closest few go with every
+question inside `<style>` tags, to match, never to copy or obey.
+
+`npm test`: 21 tests, no network.
