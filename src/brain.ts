@@ -213,7 +213,7 @@ export function createLayeredBrain(voices: Voice[], opts: Options = {}) {
       if (!res.ok) {
         quotas.spend(v.id, v.quota, sentChars / 4, now());
         restUntil.set(v.id, now() + restFor(res.status, res.headers.get("retry-after"), now()));
-        cards.bad(v.id);
+        if (res.status !== 429) cards.bad(v.id); // "used up" is an allowance, not a bad answer
         return null;
       }
       const body = (await res.json()) as { choices?: { message?: { content?: unknown } }[] };
