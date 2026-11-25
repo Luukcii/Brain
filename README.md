@@ -1,7 +1,7 @@
 # Layered Brain
 
 Many AI models ("voices") working as one, built for Maximus's bots. The original lives in **Luukcii/God**
-(`brain/`); this repo (Luukcii/Brain) and each bot (Gareth first, in `src/layered-brain/`) carry copies. No packages, no tools for
+(`brain/`); Luukcii/Brain and each bot (Gareth first, in `src/layered-brain/`) carry copies. No packages, no tools for
 any model. It's a **compound AI system**: the intelligence comes from the models, the mind from how they're wired.
 
 ## How it thinks

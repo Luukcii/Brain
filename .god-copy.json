@@ -1,0 +1,22 @@
+{
+  "note": "Written by God's keeper (tools/missions.mjs). Files God copies here; edit the original in God.",
+  "from": "Luukcii/God/brain",
+  "files": [
+    "README.md",
+    "VERSION",
+    "package.json",
+    "src/brain.ts",
+    "src/difficulty.ts",
+    "src/index.ts",
+    "src/library.ts",
+    "src/memory.ts",
+    "src/quota.ts",
+    "src/scorecard.ts",
+    "src/search.ts",
+    "src/store.ts",
+    "src/style.ts",
+    "test/brain.test.ts",
+    "test/parts.test.ts",
+    "test/redact.test.ts"
+  ]
+}
